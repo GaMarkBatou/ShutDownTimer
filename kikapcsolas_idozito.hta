@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Kikapcsolas idozito</title>
+
+<HTA:APPLICATION
+  ID="ShutdownTimer"
+  APPLICATIONNAME="Kikapcsolas idozito"
+  BORDER="thin"
+  CAPTION="yes"
+  SHOWINTASKBAR="yes"
+  SINGLEINSTANCE="yes"
+  SYSMENU="yes"
+  WINDOWSTATE="normal"
+  SCROLL="no"
+>
+
+<meta http-equiv="x-ua-compatible" content="IE=9">
+
+<style>
+  body {
+    font-family: Segoe UI, Arial, sans-serif;
+    background: #f3f5f7;
+    color: #1f2933;
+    margin: 0;
+    padding: 18px;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1px solid #d9dee5;
+    border-radius: 12px;
+    padding: 18px;
+  }
+
+  h1 {
+    font-size: 21px;
+    margin: 0 0 8px 0;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: #5f6b7a;
+    margin-bottom: 18px;
+  }
+
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  input, select {
+    font-size: 18px;
+    padding: 8px;
+    border: 1px solid #b9c2cf;
+    border-radius: 8px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .row {
+    display: table;
+    width: 100%;
+    margin-bottom: 14px;
+  }
+
+  .col {
+    display: table-cell;
+    vertical-align: bottom;
+  }
+
+  .gap {
+    width: 12px;
+  }
+
+  .quick {
+    margin: 10px 0 16px 0;
+  }
+
+  .quick button {
+    width: 23%;
+    margin-right: 1%;
+    margin-bottom: 6px;
+    padding: 8px 4px;
+    border-radius: 8px;
+    border: 1px solid #b9c2cf;
+    background: #eef2f6;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .quick button:hover {
+    background: #dde6ef;
+  }
+
+  .actions {
+    margin-top: 16px;
+  }
+
+  .primary {
+    width: 100%;
+    padding: 12px;
+    background: #0f766e;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .primary:hover {
+    background: #115e59;
+  }
+
+  .secondary {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    background: #ffffff;
+    color: #991b1b;
+    border: 1px solid #dc2626;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .secondary:hover {
+    background: #fef2f2;
+  }
+
+  .preview {
+    background: #f8fafc;
+    border: 1px solid #d9dee5;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+
+  .hint {
+    font-size: 12px;
+    color: #6b7280;
+    margin-top: 12px;
+    line-height: 1.4;
+  }
+</style>
+
+<script language="javascript">
+var shell = new ActiveXObject("WScript.Shell");
+
+window.onload = function () {
+  window.resizeTo(430, 620);
+  window.moveTo((screen.availWidth - 430) / 2, (screen.availHeight - 500) / 2);
+  document.getElementById("timeValue").value = "30";
+  document.getElementById("unit").value = "m";
+  updatePreview();
+};
+
+function unitText(unitValue) {
+  if (unitValue === "s") return "masodperc";
+  if (unitValue === "m") return "perc";
+  if (unitValue === "h") return "ora";
+  return "";
+}
+
+function secondsFromInput() {
+  var valueText = document.getElementById("timeValue").value.replace(",", ".");
+  var unitValue = document.getElementById("unit").value;
+  var value = parseFloat(valueText);
+
+  if (isNaN(value)) return -1;
+  if (value <= 0) return -2;
+
+  if (unitValue === "s") return Math.round(value);
+  if (unitValue === "m") return Math.round(value * 60);
+  if (unitValue === "h") return Math.round(value * 3600);
+
+  return -1;
+}
+
+function setQuick(value, unitValue) {
+  document.getElementById("timeValue").value = value;
+  document.getElementById("unit").value = unitValue;
+  updatePreview();
+}
+
+function updatePreview() {
+  var value = document.getElementById("timeValue").value;
+  var unitValue = document.getElementById("unit").value;
+  var seconds = secondsFromInput();
+
+  if (seconds === -1) {
+    document.getElementById("preview").innerHTML = "Adj meg egy ervenyes szamot.";
+    return;
+  }
+
+  if (seconds === -2) {
+    document.getElementById("preview").innerHTML = "Az ido legyen nagyobb mint 0.";
+    return;
+  }
+
+  document.getElementById("preview").innerHTML =
+    "A gep <b>" + value + " " + unitText(unitValue) + "</b> mulva kikapcsol." +
+    "<br>Ez osszesen <b>" + seconds + " masodperc</b>.";
+}
+
+function startShutdown() {
+  var value = document.getElementById("timeValue").value;
+  var unitValue = document.getElementById("unit").value;
+  var seconds = secondsFromInput();
+
+  if (seconds === -1) {
+    alert("Adj meg egy ervenyes szamot.");
+    return;
+  }
+
+  if (seconds === -2) {
+    alert("Az ido legyen nagyobb mint 0.");
+    return;
+  }
+
+  if (seconds < 1) {
+    alert("Tul kicsi idot adtal meg.");
+    return;
+  }
+
+  if (seconds > 315360000) {
+    alert("Tul nagy idot adtal meg. A Windows shutdown maximuma 315360000 masodperc.");
+    return;
+  }
+
+  var ok = confirm(
+    "Biztosan beallitod a kikapcsolast?\n\n" +
+    "Ido: " + value + " " + unitText(unitValue) + "\n" +
+    "Masodpercben: " + seconds
+  );
+
+  if (!ok) return;
+
+  shell.Run("shutdown /s /t " + seconds, 0, false);
+
+  alert(
+    "Kikapcsolas beallitva.\n\n" +
+    "Megszakitas: kattints a 'Kikapcsolas megszakitasa' gombra."
+  );
+}
+
+function abortShutdown() {
+  shell.Run("shutdown /a", 0, true);
+  alert("Ha volt aktiv kikapcsolasi idozites, megszakitva.");
+}
+</script>
+</head>
+
+<body>
+  <div class="card">
+    <h1>Kikapcsolas idozito</h1>
+    <div class="subtitle">Allitsd be, mennyi ido utan kapcsoljon ki a gep.</div>
+
+    <div class="row">
+      <div class="col">
+        <label for="timeValue">Ido</label>
+        <input id="timeValue" type="text" onkeyup="updatePreview()" onchange="updatePreview()">
+      </div>
+      <div class="col gap"></div>
+      <div class="col">
+        <label for="unit">Egyseg</label>
+        <select id="unit" onchange="updatePreview()">
+          <option value="m">perc</option>
+          <option value="h">ora</option>
+          <option value="s">masodperc</option>
+        </select>
+      </div>
+    </div>
+
+    <label>Gyors valasztas</label>
+    <div class="quick">
+      <button onclick="setQuick(15, 'm')">15 perc</button>
+      <button onclick="setQuick(30, 'm')">30 perc</button>
+      <button onclick="setQuick(1, 'h')">1 ora</button>
+      <button onclick="setQuick(2, 'h')">2 ora</button>
+      <button onclick="setQuick(3, 'h')">3 ora</button>
+      <button onclick="setQuick(4, 'h')">4 ora</button>
+      <button onclick="setQuick(6, 'h')">6 ora</button>
+      <button onclick="setQuick(8, 'h')">8 ora</button>
+    </div>
+
+    <label>Ellenorzes</label>
+    <div id="preview" class="preview"></div>
+
+    <div class="actions">
+      <button class="primary" onclick="startShutdown()">Kikapcsolas beallitasa</button>
+      <button class="secondary" onclick="abortShutdown()">Kikapcsolas megszakitasa</button>
+    </div>
+
+    <div class="hint">
+      Tipp: ha mar beallitottal egy idozitest, a megszakitas gomb a Windows <b>shutdown /a</b> parancsat futtatja.
+    </div>
+  </div>
+</body>
+</html>
